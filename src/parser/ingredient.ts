@@ -1,103 +1,6 @@
 import { ParsedIngredient } from "../types";
 import { parseLeadingQuantity } from "./quantity";
-
-/**
- * Recognised units. Each entry maps any spelling to a canonical singular form
- * so quantities can be aggregated regardless of pluralisation.
- */
-const UNIT_MAP: Record<string, string> = {
-	tsp: "tsp",
-	tsps: "tsp",
-	teaspoon: "tsp",
-	teaspoons: "tsp",
-	tbsp: "tbsp",
-	tbsps: "tbsp",
-	tablespoon: "tbsp",
-	tablespoons: "tbsp",
-	cup: "cup",
-	cups: "cup",
-	c: "cup",
-	pt: "pt",
-	pint: "pt",
-	pints: "pt",
-	qt: "qt",
-	quart: "qt",
-	quarts: "qt",
-	gal: "gal",
-	gallon: "gal",
-	gallons: "gal",
-	ml: "ml",
-	milliliter: "ml",
-	milliliters: "ml",
-	millilitre: "ml",
-	millilitres: "ml",
-	l: "l",
-	liter: "l",
-	liters: "l",
-	litre: "l",
-	litres: "l",
-	floz: "fl oz",
-	"fl oz": "fl oz",
-	"fluid ounce": "fl oz",
-	"fluid ounces": "fl oz",
-	oz: "oz",
-	ounce: "oz",
-	ounces: "oz",
-	lb: "lb",
-	lbs: "lb",
-	pound: "lb",
-	pounds: "lb",
-	g: "g",
-	gram: "g",
-	grams: "g",
-	kg: "kg",
-	kilogram: "kg",
-	kilograms: "kg",
-	mg: "mg",
-	milligram: "mg",
-	milligrams: "mg",
-	piece: "piece",
-	pieces: "piece",
-	can: "can",
-	cans: "can",
-	jar: "jar",
-	jars: "jar",
-	bag: "bag",
-	bags: "bag",
-	box: "box",
-	boxes: "box",
-	bottle: "bottle",
-	bottles: "bottle",
-	pack: "pack",
-	packs: "pack",
-	package: "pack",
-	packages: "pack",
-	bunch: "bunch",
-	bunches: "bunch",
-	head: "head",
-	heads: "head",
-	clove: "clove",
-	cloves: "clove",
-	slice: "slice",
-	slices: "slice",
-	stick: "stick",
-	sticks: "stick",
-	pinch: "pinch",
-	pinches: "pinch",
-	dash: "dash",
-	dashes: "dash",
-	sprig: "sprig",
-	sprigs: "sprig",
-	stalk: "stalk",
-	stalks: "stalk",
-	loaf: "loaf",
-	loaves: "loaf",
-	dozen: "dozen",
-	unit: "",
-	units: "",
-	whole: "",
-	each: "",
-};
+import { consumeUnit, stripUnitConnectors } from "./units";
 
 /**
  * Strip leading list markers ("- ", "* ", "1. ") and inline checkbox syntax.
@@ -169,42 +72,19 @@ function stripMarkdownEmphasis(text: string): string {
 		.trim();
 }
 
-/** Drop common "of" connectors after a unit, e.g. "1 cup of flour" -> "1 cup flour". */
-function stripOf(text: string): string {
-	return text.replace(/^of\s+/i, "");
-}
-
-/**
- * Try to peel off a unit token from the start of `rest`. Supports
- * single tokens ("cup") and the multi-token "fl oz".
- */
-function consumeUnit(rest: string): { unit: string; rest: string } {
-	const lower = rest.toLowerCase();
-	const twoWord = lower.match(/^(fl\s+oz|fluid\s+ounce|fluid\s+ounces)\b\s*(.*)$/);
-	if (twoWord) {
-		return { unit: "fl oz", rest: twoWord[2] ?? "" };
-	}
-	const oneWord = rest.match(/^([A-Za-z]+)\b\.?\s*(.*)$/);
-	if (oneWord) {
-		const candidate = (oneWord[1] ?? "").toLowerCase();
-		const canonical = UNIT_MAP[candidate];
-		// Some "units" like "unit", "whole", or "each" are just filler words:
-		// consume them so they don't end up in the name, but contribute no
-		// canonical unit so quantities still aggregate naturally.
-		if (canonical !== undefined) {
-			return { unit: canonical, rest: oneWord[2] ?? "" };
-		}
-	}
-	return { unit: "", rest };
-}
-
 /**
  * Parse a single ingredient line.
+ *
+ * `unitAliases` is the settings text of extra `word: unit` lines. Built-in
+ * spellings, including other languages, apply even when that text is empty.
  *
  * Returns null when the line is empty or clearly not an ingredient
  * (e.g. a blank list bullet).
  */
-export function parseIngredientLine(line: string): ParsedIngredient | null {
+export function parseIngredientLine(
+	line: string,
+	unitAliases = "",
+): ParsedIngredient | null {
 	const cleaned = stripListMarkers(line);
 	if (!cleaned) return null;
 
@@ -214,16 +94,15 @@ export function parseIngredientLine(line: string): ParsedIngredient | null {
 	if (!withoutNotes) return null;
 
 	const { quantity, rest: afterQty } = parseLeadingQuantity(withoutNotes);
-	const afterOf = stripOf(afterQty.trim());
 
 	let unit = "";
-	let name = afterOf;
+	let name = stripUnitConnectors(afterQty.trim());
 
-	if (quantity !== null && afterOf) {
-		const consumed = consumeUnit(afterOf);
-		if (consumed.unit !== undefined && consumed.rest !== afterOf) {
+	if (quantity !== null && name) {
+		const consumed = consumeUnit(name, unitAliases);
+		if (consumed.consumed) {
 			unit = consumed.unit;
-			name = stripOf(consumed.rest.trim());
+			name = stripUnitConnectors(consumed.rest);
 		}
 	}
 

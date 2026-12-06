@@ -124,7 +124,7 @@ export class AddOneOffModal extends Modal {
 		let unit = this.unit.trim();
 
 		if (!this.existing && this.quickEntry.trim()) {
-			const parsed = parseOneOffEntry(this.quickEntry);
+			const parsed = parseOneOffEntry(this.quickEntry, this.manager.unitAliasText());
 			if (!parsed) {
 				new Notice("Could not parse that entry.");
 				return;

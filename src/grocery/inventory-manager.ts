@@ -285,7 +285,11 @@ export class InventoryManager extends Events {
 		const next = new Map<string, PageCacheEntry>();
 		for (const file of files) {
 			try {
-				const page = await readInventoryPage(this.app, file);
+				const page = await readInventoryPage(
+					this.app,
+					file,
+					this.sink.settings.unitAliases,
+				);
 				const previous = this.pages.get(file.path)?.page;
 				if (previous) adoptItemIds(page, previous);
 				next.set(file.path, { file, page });
@@ -320,7 +324,10 @@ export class InventoryManager extends Events {
 
 	/** Parse a file body, keeping cached ids for items whose line has no hidden id yet. */
 	private parseFresh(filePath: string, data: string): InventoryPageContent {
-		const page = parseInventoryBody(splitFrontmatter(data).body);
+		const page = parseInventoryBody(
+			splitFrontmatter(data).body,
+			this.sink.settings.unitAliases,
+		);
 		const cached = this.pages.get(filePath)?.page;
 		if (cached) adoptItemIds(page, cached);
 		return page;
@@ -503,7 +510,10 @@ export class InventoryManager extends Events {
 		const path = this.uniqueFilePath(folderPath, baseName);
 		const content = createInventoryPageContent(this.sink.settings, sections);
 		const file = await this.app.vault.create(path, content);
-		const page = parseInventoryBody(splitFrontmatter(content).body);
+		const page = parseInventoryBody(
+			splitFrontmatter(content).body,
+			this.sink.settings.unitAliases,
+		);
 		this.pages.set(file.path, { file, page });
 		this.trigger("changed");
 		return file;

@@ -1433,6 +1433,10 @@ function mergeSettings(raw: Partial<PantrySettings> | null): PantrySettings {
 			typeof raw.importTemplatePath === "string"
 				? raw.importTemplatePath.trim()
 				: base.importTemplatePath,
+		unitAliases:
+			typeof raw.unitAliases === "string"
+				? raw.unitAliases.trim()
+				: base.unitAliases,
 		shoppingStatePath:
 			typeof raw.shoppingStatePath === "string" &&
 			raw.shoppingStatePath.trim()

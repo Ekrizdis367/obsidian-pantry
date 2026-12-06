@@ -75,6 +75,11 @@ export class GroceryListManager extends Events {
 		return this.items;
 	}
 
+	/** Alias text from settings, so a one-off line can use the same unit words as a recipe. */
+	unitAliasText(): string {
+		return this.sink.settings.unitAliases;
+	}
+
 	getOneOffs(): OneOffItem[] {
 		return this.sink.settings.state.oneOffs;
 	}
@@ -526,6 +531,12 @@ export class GroceryListManager extends Events {
 		const live = new Set(this.items.map((i) => i.key));
 		const map = this.sink.settings.state.checkedKeys;
 		let changed = false;
+		for (const item of this.items) {
+			if (item.checked && map[item.key] !== true) {
+				map[item.key] = true;
+				changed = true;
+			}
+		}
 		for (const key of Object.keys(map)) {
 			if (!live.has(key)) {
 				delete map[key];
@@ -554,10 +565,11 @@ export class GroceryListManager extends Events {
  */
 export function parseOneOffEntry(
 	input: string,
+	unitAliases = "",
 ): { name: string; quantity: number | null; unit: string } | null {
 	const trimmed = input.trim();
 	if (!trimmed) return null;
-	const parsed = parseIngredientLine(trimmed);
+	const parsed = parseIngredientLine(trimmed, unitAliases);
 	if (!parsed) return null;
 	return {
 		name: parsed.name,

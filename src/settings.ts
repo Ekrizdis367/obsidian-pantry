@@ -141,6 +141,12 @@ export interface PantrySettings {
 	/** Optional vault note used as the import template. Empty = built-in Pantry template. */
 	importTemplatePath: string;
 	/**
+	 * Extra unit words, one per line as `word: unit`.
+	 * The unit is a name Pantry already knows (`tsp`, `cup`, `g`, `ml`).
+	 * Empty uses only the built-in spellings, which already cover other languages.
+	 */
+	unitAliases: string;
+	/**
 	 * Vault-relative JSON file for one-offs, checks, and collapsed sections.
 	 * Lives in the vault (not plugin data.json) so Obsidian Sync / folder sync
 	 * keeps shopping list state in sync across devices.
@@ -402,6 +408,7 @@ export const DEFAULT_SETTINGS: PantrySettings = {
 	autoFillMealAliases: {},
 	importFolder: "",
 	importTemplatePath: "",
+	unitAliases: "",
 	downloadImportedImages: false,
 	downloadImportedImagePath: "",
 	shoppingStatePath: DEFAULT_SHOPPING_STATE_PATH,

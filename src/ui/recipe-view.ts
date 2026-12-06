@@ -931,7 +931,7 @@ export class RecipeView extends TextFileView {
 			}
 
 			const raw = segment.line;
-			const parsed = parseIngredientLine(raw);
+			const parsed = parseIngredientLine(raw, settings.unitAliases);
 			if (!parsed) continue;
 			itemIndex += 1;
 			const cookKey = cookProgressKey("ingredient", itemIndex, raw);

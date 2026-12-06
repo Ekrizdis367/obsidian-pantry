@@ -221,7 +221,7 @@ export async function parseRecipeFile(
 
 	const result: RecipeIngredient[] = [];
 	for (const raw of rawLines) {
-		const parsed = parseIngredientLine(raw);
+		const parsed = parseIngredientLine(raw, settings.unitAliases);
 		if (!parsed) continue;
 		if (hasIgnoreTag(parsed.tags)) continue;
 		result.push({

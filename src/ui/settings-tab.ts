@@ -122,6 +122,11 @@ export class PantrySettingsTab extends PluginSettingTab {
 						render: (setting) =>
 							this.wireExcludeInStockFromGrocery(setting),
 					},
+					{
+						name: "Unit aliases",
+						desc: "Extra unit words, one per line as 'word: unit'. The word is what a recipe says. The unit is one Pantry already knows, such as tsp, tbsp, cup, g, or ml. Common spellings in other languages are already recognized.",
+						render: (setting) => this.wireUnitAliases(setting),
+					},
 				],
 			},
 			{
@@ -562,6 +567,19 @@ export class PantrySettingsTab extends PluginSettingTab {
 					await this.host.saveSettings();
 				}),
 		);
+	}
+
+	private wireUnitAliases(setting: Setting): void {
+		setting.addTextArea((ta) => {
+			ta.setPlaceholder("Tl: tsp");
+			ta.setValue(this.host.settings.unitAliases);
+			ta.onChange(async (value) => {
+				this.host.settings.unitAliases = value;
+				await this.host.saveSettings();
+				await this.host.manager.refresh();
+			});
+			ta.inputEl.rows = 4;
+		});
 	}
 
 	private wireExcludeInStockFromGrocery(setting: Setting): void {

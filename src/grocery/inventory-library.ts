@@ -32,10 +32,11 @@ export function listInventoryFiles(app: App, settings: PantrySettings): TFile[] 
 export async function readInventoryPage(
 	app: App,
 	file: TFile,
+	unitAliases = "",
 ): Promise<InventoryPageContent> {
 	const content = await app.vault.cachedRead(file);
 	const { body } = splitFrontmatter(content);
-	return parseInventoryBody(body);
+	return parseInventoryBody(body, unitAliases);
 }
 
 /** Build the full markdown content for a brand-new inventory page. */

@@ -1,7 +1,7 @@
 export interface ParsedIngredient {
 	/** Numeric quantity, if one was parsed. */
 	quantity: number | null;
-	/** Unit string as written, e.g. "cup", "tsp", "lb". Empty when unitless. */
+	/** Canonical unit, such as tsp, cup, or g. Empty when the line has no unit. */
 	unit: string;
 	/** Normalised ingredient name, lower-cased and trimmed. */
 	name: string;

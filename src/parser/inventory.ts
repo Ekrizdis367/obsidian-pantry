@@ -7,13 +7,27 @@ import {
 import { generateId } from "../utils/id";
 import { trimEndText } from "../utils/text";
 import { extractTrailingTags } from "./ingredient";
+import { resolveUnit } from "./units";
 
 /** Fixed heading level that introduces a new section within an inventory page. */
 const SECTION_HEADING_RE = /^##\s+(.*)$/;
 const BULLET_ITEM_RE = /^\s*[-*+]\s+(.*)$/;
 const HIDDEN_META_RE = /\s*<!--pantry:(.*?)-->\s*$/;
-// Trailing "(have/want unit)" or "(have unit)" quantity marker, e.g. "(2/5 lb)", "(3)".
-const QUANTITY_RE = /^(.*?)\s*\(\s*([\d.]+)\s*(?:\/\s*([\d.]+)\s*)?([A-Za-z%]*)\s*\)\s*$/;
+// Trailing "(have/want unit)" or "(have unit)" quantity marker, e.g. "(2/5 lb)", "(1 fl oz)", "(3)".
+const QUANTITY_UNIT = "[\\p{L}\\p{M}%]+(?:\\s+[\\p{L}\\p{M}%]+){0,3}";
+const QUANTITY_RE = new RegExp(
+	`^(.*?)\\s*\\(\\s*([\\d.]+)\\s*(?:/\\s*([\\d.]+)\\s*)?(${QUANTITY_UNIT})?\\s*\\)\\s*$`,
+	"u",
+);
+
+/** Map a quantity-marker unit onto a known name. Unknown words stay as written. */
+function canonicalQuantityUnit(raw: string, unitAliases: string): string {
+	const trimmed = raw.trim();
+	if (!trimmed) return "";
+	const resolved = resolveUnit(trimmed, unitAliases);
+	if (!resolved) return trimmed;
+	return resolved.unit;
+}
 
 /** Shape of the hidden `<!--pantry:{...}-->` metadata blob on an item line. */
 interface HiddenItemMeta {
@@ -49,7 +63,7 @@ function formatQtyNumber(n: number): string {
  * hidden `<!--pantry:{...}-->` comment (when present) supplies the rest:
  * stable id, expiration, notes, shop links.
  */
-export function parseInventoryItemLine(line: string): InventoryItem | null {
+export function parseInventoryItemLine(line: string, unitAliases = ""): InventoryItem | null {
 	const bulletMatch = line.match(BULLET_ITEM_RE);
 	if (!bulletMatch) return null;
 	let rest = bulletMatch[1] ?? "";
@@ -82,7 +96,7 @@ export function parseInventoryItemLine(line: string): InventoryItem | null {
 			name = (qtyMatch[1] ?? "").trim();
 			quantity = have;
 			desiredQuantity = Number.isFinite(want) ? want : 0;
-			unit = qtyMatch[4] ?? "";
+			unit = canonicalQuantityUnit(qtyMatch[4] ?? "", unitAliases);
 		}
 	}
 
@@ -144,7 +158,7 @@ export function serializeInventoryItemLine(item: InventoryItem): string {
  * empty new note), everything collected is folded into a single implicit
  * "Items" section, so a page always has at least one section.
  */
-export function parseInventoryBody(body: string): InventoryPageContent {
+export function parseInventoryBody(body: string, unitAliases = ""): InventoryPageContent {
 	const lines = body.split(/\r?\n/);
 	const preambleLines: string[] = [];
 	const sections: InventorySection[] = [];
@@ -172,7 +186,7 @@ export function parseInventoryBody(body: string): InventoryPageContent {
 		}
 
 		if (isListLine) {
-			const item = parseInventoryItemLine(line);
+			const item = parseInventoryItemLine(line, unitAliases);
 			if (item) current.items.push(item);
 			continue;
 		}
